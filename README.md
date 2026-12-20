@@ -1,12 +1,12 @@
 # IYS PDF
 
-A native macOS PDF editor written in SwiftUI and PDFKit. Open a PDF, write on it, type on it, draw shapes, and save it — added marks are flattened into the page, so the file looks the same in Preview, on iPhone, or on Windows. The T (Edit Text) tool can also edit an existing PDF text layer in place.
+A native macOS PDF editor written in SwiftUI and PDFKit. Open a PDF, write on it, type on it, draw shapes, insert images, and save it — added marks are flattened into the page, so the file looks the same in Preview, on iPhone, or on Windows. The T (Edit Text) tool can also edit an existing PDF text layer in place.
 
-![macOS 26+](https://img.shields.io/badge/macOS-26%2B-blue) ![Swift 6](https://img.shields.io/badge/Swift-6-orange) ![Apple Silicon](https://img.shields.io/badge/arch-arm64-lightgrey) ![Version 3.0](https://img.shields.io/badge/version-3.0-green) ![Bundle ~100 MB](https://img.shields.io/badge/bundle-~100%20MB-lightgrey)
+![macOS 26+](https://img.shields.io/badge/macOS-26%2B-blue) ![Swift 6](https://img.shields.io/badge/Swift-6-orange) ![Apple Silicon](https://img.shields.io/badge/arch-arm64-lightgrey) ![Version 3.2.1](https://img.shields.io/badge/version-3.2.1-green) ![Bundle ~7 MB](https://img.shields.io/badge/bundle-~7%20MB-lightgrey)
 
 ## Size
 
-The 3.0 app bundle is about 100 MB, compared with about 9 MB for 2.2.8. Most of the increase is the original-text helper and the Python runtime it carries. Users do not need to install Python. The annotation and text-box tools do not depend on the helper; it is the part used by the T (Edit Text) tool.
+The app bundle is about 7 MB. The T (Edit Text) tool's text-layer editor is native Swift code: there is no Python runtime, no helper executable, and no first-use download.
 
 ## Features
 
@@ -18,13 +18,14 @@ The 3.0 app bundle is about 100 MB, compared with about 9 MB for 2.2.8. Most of 
 | Eraser | Two modes. **Erase part** cuts through a stroke or shape and leaves the rest; **erase whole** removes the whole mark. The eraser circle shows on the page and its size is adjustable |
 | Shapes | Line, arrow, rectangle, ellipse, and a true circle (drag any direction; the side follows the longer axis) |
 | Text Box | Click anywhere and type directly on the page. Each box keeps its own font family, size and colour; press Esc to finish |
-| Edit Text | The T tool edits an existing PDF text layer in place. It keeps the original font when possible; missing glyphs may use a reported Arial or Times New Roman fallback. Pure scans without a text layer are refused |
+| Image | Insert a JPG, PNG or WebP image from disk, or drag one in from Finder, Photos, Safari, Mail or another app. This also works while a PDF is already open, where the image is added to the active page. It is centered on the current page and can be moved, resized, rotated, erased and undone like any other mark. If no PDF is open, a blank page is created first |
+| Edit Text | The T tool rewrites text in an existing PDF text layer with a native Swift PDF editor. It keeps the original font when possible. If the font lacks a replacement glyph, or the line is too complex, the typed text stays as an editable overlay and the app says so. Pure scans without a text layer are refused |
 | Selection | Click a mark to select it — a frame with corner handles and a rotation knob appears |
 | Move and resize | Drag the mark to move, drag a corner to resize, drag the knob to rotate. Rotation and resizing work together |
-| Lock aspect ratio | The chain button keeps the proportions while resizing |
-| Colour eyedropper | Sample any colour on screen, including the PDF itself, and it becomes the current colour |
+| Lock aspect ratio | The chain button keeps the proportions while resizing. It starts switched on for a fresh install, and the setting is remembered after that |
+| Colour eyedropper | Sample any colour on screen, including the PDF itself, and it becomes the current colour. The drawing/text colour starts black and inherits the last chosen colour across tabs and launches |
 | Undo / redo | `⌘Z` / `⇧⌘Z`, 60 steps |
-| Save | `⌘S`, or `⇧⌘S` for Save As. Added marks are merged into the page; original-text edits are written into the text layer |
+| Save | `⌘S`, or `⇧⌘S` for Save As. Added marks are merged into the page; supported original-text edits are written into the text layer |
 | Print | `⌘P` |
 | Pages | Page thumbnails; insert blank pages, delete pages and reorder pages. Backspace deletes the selected mark, or the current page when no mark is selected; the last page is protected |
 | Zoom and pages | `⌘+` `⌘-`, `⌘0` to fit the page, `⌘↑` `⌘↓` for previous and next page |
@@ -58,7 +59,7 @@ open "IYS PDF.app"
 ## Usage
 
 1. Open a PDF.
-2. Pick a tool from the floating toolbar: select, pen, highlighter, eraser, Edit Text (`T`), Text Box (`X`), or a shape.
+2. Pick a tool from the floating toolbar: select, pen, highlighter, eraser, Edit Text (`T`), Text Box (`X`), a shape, or the image button to insert a JPG, PNG or WebP. You can also drag an image in from another app.
 3. Draw, type, or adjust whatever is already on the page.
 4. Press `⌘S` to write the result back into the PDF.
 
@@ -71,6 +72,7 @@ Also available any time from **IYS PDF → Shortcuts…** (`⌘/`).
 | `V` | Select |
 | `P` / `H` / `E` | Pen / highlighter / eraser |
 | `T` / `X` | Edit Text / Text Box |
+| `⇧⌘I` | Insert an image (JPG, PNG or WebP) at the center of the current page |
 | `L` / `A` | Line / arrow |
 | `R` / `O` / `C` | Rectangle / ellipse / circle |
 | `⌘Z` / `⇧⌘Z` | Undo / redo |
@@ -102,13 +104,13 @@ Dragging while erasing erases continuously and is recorded as a single undo step
 
 The T (Edit Text) tool edits text that already exists in the PDF's text layer, including an OCR text layer. The Text Box tool (the A icon; shortcut `X`) adds new text.
 
-Click the part you want to change — a line number, a sentence, or a column — edit it, then press Return or Esc to write it back. The change is made to the PDF text layer, not as an overlay, so it remains selectable. Pure image scans with no text layer are refused with a message.
+Click the part you want to change — a line number, a sentence, or a column — edit it, then press Return or Esc to write it back. The native editor finds the matching text-show operations in the PDF content stream, writes the new text back into the original text layer, and fits it to the selected width. Pure image scans with no text layer are refused with a message.
 
-Font and style controls are disabled for original text because they come from the PDF. If the PDF's font cannot supply a new character, IYS PDF may use a system fallback such as Arial or Times New Roman for that glyph and reports it in the status. If no fallback can supply it, the PDF is not changed.
+Font and style controls are disabled for original text because they come from the PDF. The native editor handles upright pages, uniform font/size text runs, and fonts whose encoding already contains the replacement characters. If a new character is missing from an embedded subset, or the line uses mixed styled runs or another structure the writer cannot safely change, the typed text stays as an editable overlay and the app explains why. In that fallback the old underlying text layer is unchanged, so another PDF viewer may still find the old text. Use the Text Box tool (A, shortcut `X`) to add new styled text.
 
 ## Saving
 
-Saving flattens the annotations into the page content. That is what makes the result look identical outside this app. Original-text edits are already in the PDF text layer and are saved with the document.
+Saving flattens the annotations — including inserted images and shape outlines — into the page content. That is what makes the result look identical outside this app. Original-text edits that the native editor could write are already in the PDF text layer and are saved with the document. If an original-text edit fell back to an overlay, that overlay is flattened like any other mark and the old text layer remains underneath.
 
 The trade-off: once saved and reopened, the marks are page content rather than separate annotations, so they can no longer be dragged around. Original-text edits modify the PDF text layer directly. Use Save As (`⇧⌘S`) if you want to keep the file you started from untouched.
 
@@ -127,7 +129,10 @@ Sources/
   Canvas.swift           PDF canvas, page overlay, drawing, selection, cursors
   Model.swift            Tools, annotations, undo, pages, save
   OCR.swift              Vision OCR for recognized text and search
-  OriginalTextEngine.swift   Bridge to the bundled original-text helper
+  OriginalTextEngine.swift   Bridge to the native original-text editor
+  PDFNative.swift        Native PDF reader/writer (incremental update)
+  PDFNativeFont.swift    Font encodings, ToUnicode CMaps and glyph widths
+  PDFNativeTextEngine.swift  Content-stream scanner and text replacement
   TextLayout.swift       Continuous underline text layout
   TabStore.swift         Document tabs
   ThumbnailSidebar.swift Page thumbnails
@@ -140,11 +145,8 @@ Sources/
 Resources/
   Info.plist             Bundle metadata, minimum system version
   AppIcon.icns           App icon
-  Engine/                Bundled original-text helper and its Python runtime
   *.lproj/               Localizations
-  pdf_engine_helper.py   Helper entry source
 Vendor/Sparkle.framework  Sparkle updater framework
-vendor/pdf_edit_engine/  Original-text engine source
 SparkleKeys/              Sparkle EdDSA keys
 build.sh                  Builds and packages IYS PDF.app
 ```
@@ -156,7 +158,7 @@ The binary has a few headless entry points:
 ```bash
 "IYS PDF.app/Contents/MacOS/IYSPDF" --selftest               # model, drawing, pages, undo, eraser
 "IYS PDF.app/Contents/MacOS/IYSPDF" --uitest                 # synthetic mouse/keyboard events
-"IYS PDF.app/Contents/MacOS/IYSPDF" --enginetest             # original-text helper
+"IYS PDF.app/Contents/MacOS/IYSPDF" --enginetest             # native original-text editor
 "IYS PDF.app/Contents/MacOS/IYSPDF" --uishot shot.png        # snapshots the window
 "IYS PDF.app/Contents/MacOS/IYSPDF" --render in.pdf out.png  # renders a PDF page
 ```
@@ -169,7 +171,7 @@ The binary has a few headless entry points:
 - Original-text editing needs a PDF that already has a text layer, including an OCR text layer. A pure image scan cannot be edited with T.
 - Original-text editing is line-based; a wrapped sentence may need more than one edit.
 - Font and style controls are disabled for original text because the PDF defines them. The Text Box tool can add new styled text.
-- If the PDF font cannot supply a new glyph, a reported Arial or Times New Roman fallback may be used.
+- The native editor rewrites upright, uniform text runs whose font can encode the new characters. Rotated text, mixed-font or mixed-size runs, and embedded subsets that lack a new glyph fall back to an editable overlay.
 - Page extraction is not supported.
 - Saving flattens marks, so they cannot be edited after the file is reopened (the original content is unaffected).
 - The PDF is edited in place with no automatic backup; use Save As when in doubt.
@@ -178,4 +180,4 @@ The binary has a few headless entry points:
 
 © IYS. All rights reserved. Not licensed for redistribution.
 
-The app includes the MIT-licensed pdf-edit-engine (see `Resources/Engine/pdf_edit_engine_LICENSE.txt`), its bundled dependencies, and the Sparkle updater framework.
+The app includes the Sparkle updater framework. The original-text editor is native Swift code in this project.
