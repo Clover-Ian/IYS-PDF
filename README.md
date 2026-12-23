@@ -2,7 +2,7 @@
 
 A native macOS PDF editor written in SwiftUI and PDFKit. Open a PDF, write on it, type on it, draw shapes, insert images, and save it — added marks are flattened into the page, so the file looks the same in Preview, on iPhone, or on Windows. The T (Edit Text) tool can also edit an existing PDF text layer in place.
 
-![macOS 26+](https://img.shields.io/badge/macOS-26%2B-blue) ![Swift 6](https://img.shields.io/badge/Swift-6-orange) ![Apple Silicon](https://img.shields.io/badge/arch-arm64-lightgrey) ![Version 3.2.1](https://img.shields.io/badge/version-3.2.1-green) ![Bundle ~7 MB](https://img.shields.io/badge/bundle-~7%20MB-lightgrey)
+![macOS 26+](https://img.shields.io/badge/macOS-26%2B-blue) ![Swift 6](https://img.shields.io/badge/Swift-6-orange) ![Apple Silicon](https://img.shields.io/badge/arch-arm64-lightgrey) ![Version 3.4](https://img.shields.io/badge/version-3.4-green) ![Bundle ~7 MB](https://img.shields.io/badge/bundle-~7%20MB-lightgrey)
 
 ## Size
 
@@ -20,7 +20,7 @@ The app bundle is about 7 MB. The T (Edit Text) tool's text-layer editor is nati
 | Text Box | Click anywhere and type directly on the page. Each box keeps its own font family, size and colour; press Esc to finish |
 | Image | Insert a JPG, PNG or WebP image from disk, or drag one in from Finder, Photos, Safari, Mail or another app. This also works while a PDF is already open, where the image is added to the active page. It is centered on the current page and can be moved, resized, rotated, erased and undone like any other mark. If no PDF is open, a blank page is created first |
 | Edit Text | The T tool rewrites text in an existing PDF text layer with a native Swift PDF editor. It keeps the original font when possible. If the font lacks a replacement glyph, or the line is too complex, the typed text stays as an editable overlay and the app says so. Pure scans without a text layer are refused |
-| Selection | Click a mark to select it — a frame with corner handles and a rotation knob appears |
+| Selection | Click a mark to select it — a frame with corner handles and a rotation knob appears. Drag across page text to select it; double-click selects a word, triple-click a line, and `⌘C` copies the selection |
 | Move and resize | Drag the mark to move, drag a corner to resize, drag the knob to rotate. Rotation and resizing work together |
 | Lock aspect ratio | The chain button keeps the proportions while resizing. It starts switched on for a fresh install, and the setting is remembered after that |
 | Colour eyedropper | Sample any colour on screen, including the PDF itself, and it becomes the current colour. The drawing/text colour starts black and inherits the last chosen colour across tabs and launches |
@@ -104,6 +104,8 @@ Dragging while erasing erases continuously and is recorded as a single undo step
 
 The T (Edit Text) tool edits text that already exists in the PDF's text layer, including an OCR text layer. The Text Box tool (the A icon; shortcut `X`) adds new text.
 
+A text-editing session is one undo step: type, then press Return/Esc or leave the field, and `⌘Z` reverts the whole edit. This also works when the original font lacks a glyph and the typed text had to stay as an editable overlay.
+
 Click the part you want to change — a line number, a sentence, or a column — edit it, then press Return or Esc to write it back. The native editor finds the matching text-show operations in the PDF content stream, writes the new text back into the original text layer, and fits it to the selected width. Pure image scans with no text layer are refused with a message.
 
 Font and style controls are disabled for original text because they come from the PDF. The native editor handles upright pages, uniform font/size text runs, and fonts whose encoding already contains the replacement characters. If a new character is missing from an embedded subset, or the line uses mixed styled runs or another structure the writer cannot safely change, the typed text stays as an editable overlay and the app explains why. In that fallback the old underlying text layer is unchanged, so another PDF viewer may still find the old text. Use the Text Box tool (A, shortcut `X`) to add new styled text.
@@ -163,7 +165,7 @@ The binary has a few headless entry points:
 "IYS PDF.app/Contents/MacOS/IYSPDF" --render in.pdf out.png  # renders a PDF page
 ```
 
-`--selftest`, `--uitest` and `--enginetest` print `SELFTEST PASS`, `UITEST PASS` and `ENGINE TEST PASS` on success and exit non-zero on failure.
+`--selftest`, `--uitest` and `--enginetest` print `SELFTEST PASS`, `UITEST PASS` and `ENGINE TEST PASS` on success and exit non-zero on failure. `--enginetest` also reads `Tests/simple-font-tounicode.pdf`; that fixture reproduces a simple TrueType font whose ToUnicode CMap has a two-byte codespace but one-byte character codes.
 
 ## Known limitations
 
